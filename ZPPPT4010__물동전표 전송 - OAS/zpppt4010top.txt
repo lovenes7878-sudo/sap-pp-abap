@@ -1,0 +1,104 @@
+*&---------------------------------------------------------------------*
+*&  Include           ZPPPT4010TOP
+*&---------------------------------------------------------------------*
+TYPE-POOLS: f4typ.
+INCLUDE <cl_alv_control>.
+
+TABLES: mara,
+        marc,
+        mkpf,
+        mseg.
+
+CONSTANTS: gc_color1      TYPE char4  VALUE 'C410',
+           gc_color2      TYPE char4  VALUE 'C500',
+           gc_info_fname  TYPE char10 VALUE 'ROWCOLOR'.
+
+DATA: gv_batch,
+      gv_msgty    TYPE zepifrtn,
+      gv_msgtx    TYPE zepifmsg.
+
+DATA: BEGIN OF gt_data OCCURS 0,
+        mark      TYPE char1,
+        icon      TYPE char5.
+
+        INCLUDE STRUCTURE zppps0026.
+
+DATA:   mtart      TYPE mara-mtart,
+        dispo      TYPE marc-dispo,
+      END OF gt_data.
+
+DATA: gt_ifdata   LIKE TABLE OF zppps0026,
+      gt_save     TYPE TABLE OF zpppt0110 WITH HEADER LINE.
+
+*-ALV GRID
+DATA: gt_exclude1  TYPE ui_functions,
+      gt_fieldcat1 TYPE lvc_t_fcat,
+      gt_sort1     TYPE lvc_t_sort.
+
+*----------------------------------------------------------------------*
+* DATA: Structure
+*----------------------------------------------------------------------*
+*-ALV GRID
+DATA: gs_variant  LIKE disvariant,
+      gs_layocat1 TYPE lvc_s_layo,
+      gs_fcat     TYPE lvc_s_fcat,
+      gs_stable   TYPE lvc_s_stbl,
+      gs_celltab  TYPE lvc_s_styl.
+
+*----------------------------------------------------------------------*
+* DATA: General Variable
+*----------------------------------------------------------------------*
+DATA: gv_okcode LIKE sy-ucomm,
+      gv_saveok LIKE sy-ucomm.
+
+DATA: gv_tabix  TYPE i,
+      gv_lines  TYPE i,
+      gv_title  TYPE char100.
+
+*-ALV GRID
+DATA: gv_repid  LIKE sy-repid.
+
+CLASS: gcl_alv_grid         DEFINITION DEFERRED,
+       gcl_event_handler    DEFINITION DEFERRED.
+
+DATA: go_docking1      TYPE REF TO cl_gui_docking_container,
+      go_lgrid1        TYPE REF TO gcl_alv_grid,
+      go_event_handler TYPE REF TO gcl_event_handler.
+
+*----------------------------------------------------------------------*
+*  Macro Declaration
+*----------------------------------------------------------------------*
+DEFINE _set_ranges.
+  &5-sign   = &1.
+  &5-option = &2.
+  &5-low    = &3.
+  &5-high   = &4.
+  append &5.
+END-OF-DEFINITION.
+
+*&---------------------------------------------------------------------*
+*  SELECTION-SCREEN
+*&---------------------------------------------------------------------*
+*// 기본정보
+SELECTION-SCREEN BEGIN OF BLOCK b10 WITH FRAME TITLE text-t10.
+PARAMETERS:     pa_werks  LIKE mseg-werks OBLIGATORY DEFAULT '1600'
+                                          MODIF ID dis.
+SELECT-OPTIONS: so_matnr  FOR  mseg-matnr,
+                so_mtart  FOR  mara-mtart NO INTERVALS,
+                so_bwart  FOR  mseg-bwart NO INTERVALS,
+                so_dispo  FOR  marc-dispo NO INTERVALS,
+                so_budat  FOR  mkpf-budat OBLIGATORY,
+                so_cpudt  FOR  mkpf-cpudt OBLIGATORY.
+
+SELECTION-SCREEN SKIP 1.
+PARAMETERS: ck_mst   AS CHECKBOX.
+SELECTION-SCREEN END OF BLOCK b10.
+
+*// 추가정보
+SELECTION-SCREEN BEGIN OF BLOCK b20 WITH FRAME TITLE text-t20.
+PARAMETERS: ck_batch AS CHECKBOX.
+SELECTION-SCREEN END OF BLOCK b20.
+****
+
+----------------------------------------------------------------------------------
+Extracted by Mass Download version 1.4.6 - E.G.Mellodew. 1998-2018. Sap Release 701

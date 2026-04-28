@@ -1,0 +1,153 @@
+*&---------------------------------------------------------------------*
+*&  Include           ZPPP_COMMON
+*&---------------------------------------------------------------------*
+
+*&---------------------------------------------------------------------*
+*&      Form  F4_SPMON
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM f4_spmon  USING    pv_fieldname
+               CHANGING pv_spmon.
+
+  DATA: lt_dynpread   TYPE dynpread_tabtype,
+        ls_dynpread   TYPE dynpread,
+        lv_spmon      TYPE spmon,
+        lv_subrc      LIKE sy-subrc.
+
+  "화면 필드값 재설정
+  CLEAR: lt_dynpread[], ls_dynpread.
+  ls_dynpread-fieldname = pv_fieldname.
+  ls_dynpread-stepl     = 0.
+  APPEND ls_dynpread TO lt_dynpread.
+
+  CALL FUNCTION 'DYNP_VALUES_READ'
+    EXPORTING
+      dyname                   = sy-repid
+      dynumb                   = sy-dynnr
+      translate_to_upper       = 'X'
+      perform_input_conversion = 'X'
+    TABLES
+      dynpfields               = lt_dynpread
+    EXCEPTIONS
+      invalid_abapworkarea     = 1
+      invalid_dynprofield      = 2
+      invalid_dynproname       = 3
+      invalid_dynpronummer     = 4
+      invalid_request          = 5
+      no_fielddescription      = 6
+      invalid_parameter        = 7
+      undefind_error           = 8
+      double_conversion        = 9
+      stepl_not_found          = 10
+      OTHERS                   = 11.
+
+  READ TABLE lt_dynpread INTO ls_dynpread INDEX 1.
+  IF ls_dynpread-fieldvalue IS NOT INITIAL.
+    lv_spmon = ls_dynpread-fieldvalue.
+  ELSE.
+    lv_spmon = sy-datum(6).
+  ENDIF.
+
+  CALL FUNCTION 'POPUP_TO_SELECT_MONTH'
+    EXPORTING
+      actual_month               = lv_spmon
+      factory_calendar           = ' '
+      holiday_calendar           = ' '
+      language                   = sy-langu
+    IMPORTING
+      selected_month             = pv_spmon
+      return_code                = lv_subrc
+    EXCEPTIONS
+      factory_calendar_not_found = 1
+      holiday_calendar_not_found = 2
+      month_not_found            = 3
+      OTHERS                     = 4.
+
+ENDFORM.                                                    " F4_SPMON
+*&---------------------------------------------------------------------*
+*&      Form  GET_DESTINATION
+*&---------------------------------------------------------------------*
+*       Get RFC Destination
+*----------------------------------------------------------------------*
+FORM get_destination  USING    pv_sysid
+                      CHANGING pv_dest.
+
+  DATA: lv_sysid  TYPE zesysid,
+        lv_dest   TYPE zedest,
+        lv_text   TYPE bapibp_text.
+
+  CLEAR pv_dest.
+  CHECK pv_sysid IS NOT INITIAL.
+
+  lv_sysid = pv_sysid.
+
+  CLEAR: lv_dest, lv_text.
+  CALL FUNCTION 'ZSD_GF_GET_RFC_DESTINATION'
+    EXPORTING
+      i_sysid   = lv_sysid
+      i_client  = sy-mandt
+    IMPORTING
+      e_dest    = lv_dest
+      e_text    = lv_text
+    EXCEPTIONS
+      not_found = 1
+      OTHERS    = 2.
+
+  pv_dest = lv_dest.
+
+ENDFORM.                    " GET_DESTINATION
+*&---------------------------------------------------------------------*
+*&      Form  CONVERSION_MATNR_INPUT
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM conversion_matnr_input  CHANGING pv_matnr   TYPE matnr.
+
+  CHECK pv_matnr IS NOT INITIAL.
+
+  CALL FUNCTION 'CONVERSION_EXIT_MATN1_INPUT'
+    EXPORTING
+      input        = pv_matnr
+    IMPORTING
+      output       = pv_matnr
+    EXCEPTIONS
+      length_error = 1
+      OTHERS       = 2.
+
+ENDFORM.                    " CONVERSION_MATNR_OUTPUT
+*&---------------------------------------------------------------------*
+*&      Form  CONVERSION_MATNR_OUTPUT
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM conversion_matnr_output  CHANGING pv_matnr   TYPE matnr.
+
+  CHECK pv_matnr IS NOT INITIAL.
+
+  CALL FUNCTION 'CONVERSION_EXIT_MATN1_OUTPUT'
+    EXPORTING
+      input  = pv_matnr
+    IMPORTING
+      output = pv_matnr.
+
+ENDFORM.                    " CONVERSION_MATNR_OUTPUT
+*&---------------------------------------------------------------------*
+*&      Form  CONVERSION_ALPHA_OUTPUT
+*&---------------------------------------------------------------------*
+*       text
+*----------------------------------------------------------------------*
+FORM conversion_alpha_output  CHANGING pv_data.
+
+  CHECK pv_data IS NOT INITIAL.
+
+  CALL FUNCTION 'CONVERSION_EXIT_ALPHA_OUTPUT'
+    EXPORTING
+      input  = pv_data
+    IMPORTING
+      output = pv_data.
+
+ENDFORM.                    " CONVERSION_ALPHA_OUTPUT
+
+----------------------------------------------------------------------------------
+Extracted by Mass Download version 1.4.6 - E.G.Mellodew. 1998-2018. Sap Release 701
